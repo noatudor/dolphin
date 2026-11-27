@@ -76,6 +76,7 @@ private:
   QCheckBox* m_wiimote_continuous_scanning;
   QCheckBox* m_wiimote_real_balance_board;
   QCheckBox* m_wiimote_speaker_data;
+  QCheckBox* m_wiimote_usb_bluetooth;
   QCheckBox* m_wiimote_ciface;
   QToolButton* m_wiimote_refresh;
   QLabel* m_wiimote_refresh_indicator;

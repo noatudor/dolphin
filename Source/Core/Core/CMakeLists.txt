@@ -732,6 +732,8 @@ endif()
 if(TARGET LibUSB::LibUSB)
   target_link_libraries(core PUBLIC LibUSB::LibUSB)
   target_sources(core PRIVATE
+    HW/WiimoteReal/IOUSBBluetooth.cpp
+    HW/WiimoteReal/IOUSBBluetooth.h
     IOS/USB/LibusbDevice.cpp
     IOS/USB/LibusbDevice.h
     IOS/USB/Bluetooth/BTReal.cpp

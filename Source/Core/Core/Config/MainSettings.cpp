@@ -592,6 +592,13 @@ const Info<int> MAIN_BLUETOOTH_PASSTHROUGH_PID{{System::Main, "BluetoothPassthro
 const Info<std::string> MAIN_BLUETOOTH_PASSTHROUGH_LINK_KEYS{
     {System::Main, "BluetoothPassthrough", "LinkKeys"}, ""};
 
+// Main.WiimoteUSBBluetooth
+
+const Info<bool> MAIN_WIIMOTE_USB_BLUETOOTH_ENABLED{
+    {System::Main, "WiimoteUSBBluetooth", "Enabled"}, false};
+const Info<std::string> MAIN_WIIMOTE_USB_BLUETOOTH_LINK_KEYS{
+    {System::Main, "WiimoteUSBBluetooth", "LinkKeys"}, ""};
+
 // Main.USBPassthrough
 
 const Info<bool> MAIN_USB_PASSTHROUGH_DISGUISE_PLAYSTATION_AS_WII{

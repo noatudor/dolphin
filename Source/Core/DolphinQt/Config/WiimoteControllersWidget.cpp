@@ -224,6 +224,7 @@ void WiimoteControllersWidget::CreateLayout()
   m_wiimote_continuous_scanning = new QCheckBox(tr("Continuous Scanning"));
   m_wiimote_real_balance_board = new QCheckBox(tr("Real Balance Board"));
   m_wiimote_speaker_data = new QCheckBox(tr("Enable Speaker Data"));
+  m_wiimote_usb_bluetooth = new QCheckBox(tr("Connect Real Wii Remotes Through the Adapter"));
   m_wiimote_ciface = new QCheckBox(tr("Connect Wii Remotes for Emulated Controllers"));
 
   m_wiimote_layout->setVerticalSpacing(7);
@@ -267,6 +268,7 @@ void WiimoteControllersWidget::CreateLayout()
 
   m_wiimote_layout->addWidget(m_wiimote_real_balance_board, m_wiimote_layout->rowCount(), 1, 1, -1);
   m_wiimote_layout->addWidget(m_wiimote_speaker_data, m_wiimote_layout->rowCount(), 1, 1, -1);
+  m_wiimote_layout->addWidget(m_wiimote_usb_bluetooth, m_wiimote_layout->rowCount(), 1, 1, -1);
 
   m_wiimote_layout->addWidget(m_wiimote_ciface, m_wiimote_layout->rowCount(), 0, 1, -1);
 
@@ -307,6 +309,10 @@ void WiimoteControllersWidget::ConnectWidgets()
           &WiimoteControllersWidget::SaveSettings);
   connect(m_wiimote_speaker_data, &QCheckBox::toggled, this,
           &WiimoteControllersWidget::SaveSettings);
+  connect(m_wiimote_usb_bluetooth, &QCheckBox::toggled, this, [this] {
+    SaveSettings();
+    LoadSettings(Core::GetState(Core::System::GetInstance()));
+  });
   connect(m_bluetooth_adapters, &QComboBox::activated, this,
           &WiimoteControllersWidget::OnBluetoothPassthroughDeviceChanged);
   connect(m_bluetooth_adapters_refresh, &QPushButton::clicked, this,
@@ -430,7 +436,10 @@ void WiimoteControllersWidget::UpdateBluetoothAdapterWidgetsEnabled(const Core::
 {
   const bool running = state != Core::State::Uninitialized;
   const bool running_wii = running && Core::System::GetInstance().IsWii();
-  const bool enable_adapter_refresh = m_wiimote_passthrough->isChecked() && !running_wii;
+  // The adapter is used by Bluetooth Passthrough, or for real Wii Remotes when that is enabled.
+  const bool uses_adapter = m_wiimote_passthrough->isChecked() ||
+                            (m_wiimote_emu->isChecked() && m_wiimote_usb_bluetooth->isChecked());
+  const bool enable_adapter_refresh = uses_adapter && !running_wii;
   const bool enable_adapter_selection =
       enable_adapter_refresh && !m_bluetooth_adapter_scan_in_progress;
 
@@ -450,6 +459,8 @@ void WiimoteControllersWidget::LoadSettings(Core::State state)
       ->setChecked(Config::Get(Config::WIIMOTE_BB_SOURCE) == WiimoteSource::Real);
   SignalBlocking(m_wiimote_speaker_data)
       ->setChecked(Config::Get(Config::MAIN_WIIMOTE_ENABLE_SPEAKER));
+  SignalBlocking(m_wiimote_usb_bluetooth)
+      ->setChecked(Config::Get(Config::MAIN_WIIMOTE_USB_BLUETOOTH_ENABLED));
   SignalBlocking(m_wiimote_ciface)
       ->setChecked(Config::Get(Config::MAIN_CONNECT_WIIMOTES_FOR_CONTROLLER_INTERFACE));
   SignalBlocking(m_wiimote_continuous_scanning)
@@ -495,6 +506,7 @@ void WiimoteControllersWidget::LoadSettings(Core::State state)
 
   m_wiimote_real_balance_board->setEnabled(enable_emu_bt && !running_netplay);
   m_wiimote_speaker_data->setEnabled(enable_emu_bt && !running_netplay);
+  m_wiimote_usb_bluetooth->setEnabled(enable_emu_bt);
 
   const bool ciface_wiimotes = m_wiimote_ciface->isChecked();
 
@@ -509,6 +521,8 @@ void WiimoteControllersWidget::SaveSettings()
     Config::ConfigChangeCallbackGuard config_guard;
     Config::SetBaseOrCurrent(Config::MAIN_WIIMOTE_ENABLE_SPEAKER,
                              m_wiimote_speaker_data->isChecked());
+    Config::SetBaseOrCurrent(Config::MAIN_WIIMOTE_USB_BLUETOOTH_ENABLED,
+                             m_wiimote_usb_bluetooth->isChecked());
     Config::SetBaseOrCurrent(Config::MAIN_CONNECT_WIIMOTES_FOR_CONTROLLER_INTERFACE,
                              m_wiimote_ciface->isChecked());
     Config::SetBaseOrCurrent(Config::MAIN_WIIMOTE_CONTINUOUS_SCANNING,

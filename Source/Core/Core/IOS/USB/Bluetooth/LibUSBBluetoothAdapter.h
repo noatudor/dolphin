@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <map>
 #include <queue>
 #include <span>
@@ -35,10 +36,24 @@ public:
   static bool IsBluetoothDevice(const libusb_device_descriptor& descriptor);
   static bool HasConfiguredBluetoothDevice();
 
+  enum class OpenFailureMode
+  {
+    // Show an alert and stop the emulated console. Used by Bluetooth Passthrough.
+    StopEmulation,
+    // Only log. The caller checks IsOpen() and may try again later.
+    Silent,
+  };
+
   // Public interface is intended to be used by a single thread.
 
-  LibUSBBluetoothAdapter();
+  explicit LibUSBBluetoothAdapter(OpenFailureMode failure_mode = OpenFailureMode::StopEmulation);
   ~LibUSBBluetoothAdapter();
+
+  bool IsOpen() const;
+
+  // True once a transfer failed because the device went away (unplugged, host sleep).
+  // The adapter object has to be recreated to use the device again.
+  bool IsDeviceLost() const;
 
   // Return a packet at the front of the queue, or an empty buffer when nothing is queued.
   // ReceiveHCIEvent is expected to be called regularly to do some internal processing.
@@ -67,6 +82,10 @@ private:
   static constexpr u8 INTERFACE = 0x00;
 
   std::string m_last_open_error;
+
+  OpenFailureMode m_failure_mode;
+
+  std::atomic<bool> m_device_lost = false;
 
   LibusbUtils::Context m_context;
   libusb_device_handle* m_handle = nullptr;

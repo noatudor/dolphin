@@ -373,6 +373,11 @@ extern const Info<int> MAIN_BLUETOOTH_PASSTHROUGH_VID;
 extern const Info<int> MAIN_BLUETOOTH_PASSTHROUGH_PID;
 extern const Info<std::string> MAIN_BLUETOOTH_PASSTHROUGH_LINK_KEYS;
 
+// Main.WiimoteUSBBluetooth
+
+extern const Info<bool> MAIN_WIIMOTE_USB_BLUETOOTH_ENABLED;
+extern const Info<std::string> MAIN_WIIMOTE_USB_BLUETOOTH_LINK_KEYS;
+
 // Main.USBPassthrough
 
 extern const Info<bool> MAIN_USB_PASSTHROUGH_DISGUISE_PLAYSTATION_AS_WII;

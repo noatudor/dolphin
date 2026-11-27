@@ -84,7 +84,8 @@ bool LibUSBBluetoothAdapter::IsConfiguredBluetoothDevice(u16 vid, u16 pid)
   return configured_vid == vid && configured_pid == pid;
 }
 
-LibUSBBluetoothAdapter::LibUSBBluetoothAdapter()
+LibUSBBluetoothAdapter::LibUSBBluetoothAdapter(OpenFailureMode failure_mode)
+    : m_failure_mode{failure_mode}
 {
   if (!m_context.IsValid())
     return;
@@ -138,6 +139,12 @@ LibUSBBluetoothAdapter::LibUSBBluetoothAdapter()
 
   if (m_handle == nullptr)
   {
+    if (m_failure_mode == OpenFailureMode::Silent)
+    {
+      INFO_LOG_FMT(IOS_WIIMOTE, "No usable Bluetooth USB adapter found. {}", m_last_open_error);
+      return;
+    }
+
     if (m_last_open_error.empty())
     {
       CriticalAlertFmtT(
@@ -206,6 +213,16 @@ LibUSBBluetoothAdapter::~LibUSBBluetoothAdapter()
     WARN_LOG_FMT(IOS_WIIMOTE, "libusb_release_interface failed: {}", LibusbUtils::ErrorWrap(ret));
 
   libusb_close(std::exchange(m_handle, nullptr));
+}
+
+bool LibUSBBluetoothAdapter::IsOpen() const
+{
+  return m_handle != nullptr;
+}
+
+bool LibUSBBluetoothAdapter::IsDeviceLost() const
+{
+  return m_device_lost;
 }
 
 void LibUSBBluetoothAdapter::Update()
@@ -574,9 +591,13 @@ void LibUSBBluetoothAdapter::HandleTransferError(libusb_transfer* transfer)
   if (transfer->status != LIBUSB_TRANSFER_COMPLETED &&
       transfer->status != LIBUSB_TRANSFER_CANCELLED)
   {
+    if (transfer->status == LIBUSB_TRANSFER_NO_DEVICE)
+      m_device_lost = true;
+
     ERROR_LOG_FMT(IOS_WIIMOTE, "libusb transfer failed: {}",
                   LibusbUtils::ErrorWrap(transfer->status));
-    if (!std::exchange(m_showed_failed_transfer, true))
+    if (m_failure_mode == OpenFailureMode::StopEmulation &&
+        !std::exchange(m_showed_failed_transfer, true))
     {
       Core::DisplayMessage("Failed to send a command to the Bluetooth adapter.", 10000);
       Core::DisplayMessage("It may not be compatible with passthrough mode.", 10000);
